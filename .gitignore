@@ -1,0 +1,20 @@
+build
+# kernel build files (builds in src/driver/)
+*.o
+*.ko
+*.mod
+*.mod.c
+*.i
+.*.cmd
+.*.o.d
+.*.d
+Module.symvers
+modules.order
+# Elgato's software and the firmware taken from it: never committed
+*.msi
+*.exe
+*.tgz
+*.bin
+*.dll
+# Python caches
+__pycache__/

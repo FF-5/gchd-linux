@@ -1,0 +1,319 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0
+#
+# gchd-settings: settings of the Elgato Game Capture HD (elgato_gchd
+# driver) in a text menu: input, output size, bitrate, stretch of SD input,
+# for HDMI and component "H.264 Level 3.1", for HDMI the color range,
+# picture settings, analog audio gain; profiles (named sets of all
+# settings, with gchd-profile). The driver remembers the settings.
+#
+#   gchd-settings [DEVICE]      DEVICE: default /dev/elgato-gchd, else the
+#                               first device of the driver
+#
+# Changes apply at once, also to a running capture.
+#
+# Needs: whiptail (package whiptail), v4l2-ctl (package v4l-utils).
+
+set -u
+
+# Bitrates with a decimal point, shown and typed, in every language
+# setting (awk follows LC_NUMERIC on some systems and would show 6,00).
+if [ -n "${LC_ALL:-}" ]; then export LANG=$LC_ALL; unset LC_ALL; fi
+export LC_NUMERIC=C
+TITLE="Elgato Game Capture HD"
+
+die() { echo "gchd-settings: $*" >&2; exit 1; }
+
+find_dev() {
+	local v drv
+	[ -e /dev/elgato-gchd ] && { echo /dev/elgato-gchd; return 0; }
+	for v in /sys/class/video4linux/video*; do
+		drv=$(basename "$(readlink -f "$v/device/driver" 2>/dev/null)")
+		[ "$drv" = elgato_gchd ] && { echo "/dev/$(basename "$v")"; return 0; }
+	done
+	return 1
+}
+
+command -v whiptail >/dev/null || die "whiptail is needed (package whiptail)"
+command -v v4l2-ctl >/dev/null || die "v4l2-ctl is needed (package v4l-utils)"
+DEV=${1:-$(find_dev)} || die "no Elgato Game Capture HD found (driver loaded, device plugged in?)"
+[ -e "$DEV" ] || die "$DEV not found"
+
+# gchd-profile: next to this program, else in PATH.
+PROFILE=$(dirname "$(readlink -f "$0")")/gchd-profile
+[ -x "$PROFILE" ] || PROFILE=$(command -v gchd-profile || true)
+
+# A control's value, the number only (menu controls print their item's name
+# after it: "video_bitrate_mode: 0 (Variable Bitrate)").
+ctrl_get() { v4l2-ctl -d "$DEV" -C "$1" 2>/dev/null | sed -n 's/^[^:]*: *\(-\{0,1\}[0-9]*\).*/\1/p'; }
+input_get() { v4l2-ctl -d "$DEV" -I 2>/dev/null | sed -n 's/^Video input *: *\([0-9]\).*/\1/p'; }
+size_get() { v4l2-ctl -d "$DEV" -V 2>/dev/null | sed -n 's#.*Width/Height *: *\([0-9]*\)/\([0-9]*\).*#\1x\2#p'; }
+
+# Run a v4l2-ctl change; on "busy" explain that a program is capturing.
+apply() {	# apply DESCRIPTION ARGS...
+	local desc=$1 out
+	shift
+	if out=$(v4l2-ctl -d "$DEV" "$@" 2>&1); then
+		return 0
+	fi
+	if printf '%s' "$out" | grep -qi busy; then
+		whiptail --title "$TITLE" --msgbox "$desc cannot be changed while a program captures from the device. Stop the capture (for example hide the source in OBS) and try again." 10 70
+	else
+		whiptail --title "$TITLE" --msgbox "$desc: $out" 10 70
+	fi
+	return 1
+}
+
+menu_input() {
+	local cur n
+	cur=$(input_get)
+	n=$(whiptail --title "$TITLE" --default-item "${cur:-2}" --menu "Input" 14 50 4 \
+		0 HDMI 1 Component 2 Composite 3 S-Video 3>&1 1>&2 2>&3) || return
+	apply "The input" -i "$n"
+}
+
+menu_output() {
+	local cur n w h
+	cur=$(size_get)
+	case "$cur" in 640x480) n=1 ;; 480x360) n=2 ;; *) n=0 ;; esac
+	n=$(whiptail --title "$TITLE" --default-item "$n" --menu \
+		"Output size (composite and S-video)" 14 60 3 \
+		0 "720x480 NTSC / 720x576 PAL" \
+		1 "640x480" 2 "480x360" 3>&1 1>&2 2>&3) || return
+	case "$n" in
+	1) w=640 h=480 ;; 2) w=480 h=360 ;; *) w=720 h=480 ;;
+	esac
+	apply "The output size" -v "width=$w,height=$h"
+}
+
+# Component: the resolutions the source allows (the source size first).
+menu_comp_output() {
+	local sizes n i=0 args=() cur w h s
+	mapfile -t sizes < <(v4l2-ctl -d "$DEV" --list-framesizes MPEG 2>/dev/null | sed -n 's/.*Discrete \([0-9]*x[0-9]*\).*/\1/p')
+	[ ${#sizes[@]} -gt 0 ] || { whiptail --msgbox "No output sizes (no signal?)" 8 40; return; }
+	local def=0
+	cur=$(size_get)
+	for s in "${sizes[@]}"; do
+		[ "$s" = "$cur" ] && def=$i
+		args+=("$i" "$s"); i=$((i + 1))
+	done
+	n=$(whiptail --title "$TITLE" --default-item "$def" \
+		--menu "Output size (HDMI/component)" 14 50 4 "${args[@]}" 3>&1 1>&2 2>&3) || return
+	# The source size is requested as 1920x1080 (never a scaled size).
+	if [ "$n" = 0 ]; then w=1920 h=1080; else w=${sizes[$n]%x*} h=${sizes[$n]#*x}; fi
+	apply "The output size" -v "width=$w,height=$h"
+}
+
+menu_level31() {
+	local cur n
+	cur=$(ctrl_get h_264_level_3_1)
+	n=$(whiptail --title "$TITLE" --default-item "${cur:-0}" --menu \
+		"H.264 Level 3.1: makes the video playable on older devices, at a lower bitrate (HDMI 720p: also half the frame rate)." 12 70 2 \
+		0 Off 1 On 3>&1 1>&2 2>&3) || return
+	apply "H.264 level 3.1" -c "h_264_level_3_1=$n"
+}
+
+# The driver marks "H.264 Level 3.1" inactive for sources it does not
+# change (interlaced, 1080).
+level31_off() {
+	v4l2-ctl -d "$DEV" -l 2>/dev/null | grep -qE '^ *h_264_level_3_1 .*flags=[^ ]*inactive'
+}
+
+# Bitrate as the settings window's slider, in Mbit/s: below 10.00 variable
+# (VBR, the average: half the bitrate), from 10.00 constant (CBR) up to the
+# output's highest (the bitrate control's default); 480x360 VBR only,
+# 2.00-7.50.
+bitrate_shown() {
+	local b m
+	b=$(ctrl_get video_bitrate); m=$(ctrl_get video_bitrate_mode)
+	if [ "$m" = 0 ] || [ "$(size_get)" = 480x360 ]; then
+		awk -v b="${b:-0}" 'BEGIN { printf "%.2f Mbit/s (VBR)", b / 2e6 }'
+	else
+		awk -v b="${b:-0}" 'BEGIN { printf "%.2f Mbit/s (CBR)", b / 1e6 }'
+	fi
+}
+
+menu_bitrate() {
+	local top lo hi v mobile=0 args
+	top=$(v4l2-ctl -d "$DEV" -l 2>/dev/null | sed -n 's/^ *video_bitrate .*default=\([0-9]*\).*/\1/p')
+	[ "$(size_get)" = 480x360 ] && mobile=1
+	if [ "$mobile" = 1 ]; then
+		lo=2.00 hi=7.50
+	else
+		lo=$(awk -v t="${top:-11250000}" 'BEGIN { printf "%.2f", t * 8 / 15 / 2e6 }')
+		hi=$(awk -v t="${top:-11250000}" 'BEGIN { printf "%.2f", t / 1e6 }')
+	fi
+	v=$(whiptail --title "$TITLE" --inputbox \
+		"Bitrate in Mbit/s, $lo to $hi ($( [ "$mobile" = 1 ] && echo "VBR only, the average" || echo "below 10.00 VBR, the average; from 10.00 CBR"))" 10 70 \
+		"$(bitrate_shown | cut -d' ' -f1)" 3>&1 1>&2 2>&3) || return
+	args=$(awk -v v="$v" -v lo="$lo" -v hi="$hi" -v m="$mobile" 'BEGIN {
+		if (v !~ /^[0-9]+([.][0-9]*)?$/ || v + 0 < lo - 0.0001 || v + 0 > hi + 0.0001) exit 1
+		c = int(v * 100 + 0.5)
+		if (m == 1 || c < 1000) printf "video_bitrate_mode=0,video_bitrate=%d", c * 20000
+		else printf "video_bitrate_mode=1,video_bitrate=%d", c * 10000 }') ||
+		{ whiptail --msgbox "Not a bitrate from $lo to $hi with a decimal point (e.g. 6.00): $v" 8 60; return; }
+	apply "The bitrate" -c "$args"
+}
+
+menu_range() {
+	local cur n
+	cur=$(ctrl_get hdmi_color_range)
+	n=$(whiptail --title "$TITLE" --default-item "${cur:-0}" --menu \
+		"HDMI color range. For computers: choose Expanded if blacks look gray." 12 70 2 \
+		0 Standard 1 Expanded 3>&1 1>&2 2>&3) || return
+	apply "The HDMI color range" -c "hdmi_color_range=$n"
+}
+
+menu_stretch() {
+	local cur n
+	cur=$(ctrl_get stretch_sd_input)
+	n=$(whiptail --title "$TITLE" --default-item "${cur:-0}" --menu \
+		"Stretch SD input: widens the picture to 16:9." 12 70 2 \
+		0 Off 1 On 3>&1 1>&2 2>&3) || return
+	apply "Stretch" -c "stretch_sd_input=$n"
+}
+
+# value_menu CONTROL LABEL LOW HIGH: a whole number in LOW ... HIGH.
+value_menu() {
+	local cur v
+	cur=$(ctrl_get "$1")
+	v=$(whiptail --title "$TITLE" --inputbox "$2 ($3 to $4, 0 neutral)" 10 60 \
+		"${cur:-0}" 3>&1 1>&2 2>&3) || return
+	{ [[ "$v" =~ ^-?[0-9]+$ ]] && [ "$v" -ge "$3" ] && [ "$v" -le "$4" ]; } ||
+		{ whiptail --msgbox "Not between $3 and $4: $v" 8 50; return; }
+	apply "$2" -c "$1=$v"
+}
+
+# choose_profile TEXT [NEW]: a profile name; with NEW, a first item for a
+# new profile (prints NEW).
+choose_profile() {
+	local n args=() names=() k=0 list
+	list=$("$PROFILE" list | cut -f1)
+	if [ -n "${2:-}" ]; then
+		names+=("$2"); args+=("$k" "(new profile)"); k=$((k + 1))
+	fi
+	while IFS= read -r n; do
+		[ -n "$n" ] || continue
+		names+=("$n"); args+=("$k" "$n"); k=$((k + 1))
+	done <<< "$list"
+	[ ${#args[@]} -gt 0 ] || { whiptail --title "$TITLE" --msgbox "No profiles saved yet." 8 40; return 1; }
+	k=$(whiptail --title "$TITLE" --menu "$1" 18 70 10 "${args[@]}" 3>&1 1>&2 2>&3) || return 1
+	printf '%s\n' "${names[$k]}"
+}
+
+# ask_profile_name: a valid new name.
+ask_profile_name() {
+	local v
+	v=$(whiptail --title "$TITLE" --inputbox "Name of the new profile (letters, digits, space, '.', '_', '-'; at most 64)" 10 70 "" 3>&1 1>&2 2>&3) || return 1
+	[[ "$v" =~ ^[A-Za-z0-9_][A-Za-z0-9\ ._-]{0,63}$ ]] ||
+		{ whiptail --title "$TITLE" --msgbox "Invalid name: $v" 8 60; return 1; }
+	printf '%s\n' "$v"
+}
+
+# profile_run ARGS...: gchd-profile with its message shown on an error.
+profile_run() {
+	local out
+	out=$("$PROFILE" "$@" 2>&1) && return 0
+	whiptail --title "$TITLE" --msgbox "${out:-gchd-profile failed}" 12 70
+	return 1
+}
+
+menu_profiles() {
+	local n name
+	[ -n "$PROFILE" ] || { whiptail --title "$TITLE" --msgbox "gchd-profile is not installed." 8 50; return; }
+	n=$(whiptail --title "$TITLE" --menu "Profiles (named sets of all settings)" 13 60 3 \
+		load "Load" save "Save" delete "Delete" 3>&1 1>&2 2>&3) || return
+	case "$n" in
+	load)
+		name=$(choose_profile "Load profile") || return
+		profile_run -d "$DEV" load "$name" &&
+			whiptail --title "$TITLE" --msgbox "Profile '$name' loaded." 8 60 ;;
+	save)
+		# A new profile, or one of the list replaced.
+		name=$(choose_profile "Save the current settings as" $'\x01') || return
+		if [ "$name" = $'\x01' ]; then
+			name=$(ask_profile_name) || return
+			if "$PROFILE" show "$name" >/dev/null 2>&1; then
+				whiptail --title "$TITLE" --yesno "Profile '$name' exists. Replace it with the current settings?" 8 60 || return
+			fi
+		else
+			whiptail --title "$TITLE" --yesno "Replace profile '$name' with the current settings?" 8 60 || return
+		fi
+		profile_run -d "$DEV" save "$name" --replace &&
+			whiptail --title "$TITLE" --msgbox "Profile '$name' saved." 8 60 ;;
+	delete)
+		name=$(choose_profile "Delete profile") || return
+		whiptail --title "$TITLE" --yesno "Delete profile '$name'?" 8 60 || return
+		profile_run delete "$name" ;;
+	esac
+}
+
+# True while the driver marks the hue inactive (PAL source on
+# composite/S-video): the hue is left out then.
+hue_off() {
+	v4l2-ctl -d "$DEV" -l 2>/dev/null | grep -qE '^ *hue .*flags=[^ ]*inactive'
+}
+
+menu_picture() {
+	local n items
+	items=(brightness "Brightness: $(ctrl_get brightness)"
+		contrast "Contrast: $(ctrl_get contrast)"
+		saturation "Saturation: $(ctrl_get saturation)")
+	hue_off || items+=(hue "Hue: $(ctrl_get hue) degrees")
+	items+=(reset "Reset (all 0)")
+	n=$(whiptail --title "$TITLE" --menu "Picture" 15 60 5 \
+		"${items[@]}" 3>&1 1>&2 2>&3) || return
+	case "$n" in
+	hue) value_menu hue "Hue in degrees" -180 180 ;;
+	reset) apply "The picture settings" -c "brightness=0,contrast=0,saturation=0,hue=0" ;;
+	*) value_menu "$n" "${n^}" -100 100 ;;
+	esac
+}
+
+while :; do
+	inputs=(HDMI Component Composite S-Video)
+	i=$(input_get)
+	items=(profiles "Profiles: load, save, delete"
+		input "Input: ${inputs[${i:-0}]}")
+	# Output size and bitrate for every input; stretch composite/S-video;
+	# H.264 Level 3.1 HDMI and component (where it applies); color range
+	# HDMI.
+	if [ "${i:-0}" -ge 2 ]; then
+		items+=(output "Output size: $(size_get)"
+			bitrate "Bitrate: $(bitrate_shown)")
+	else
+		items+=(compout "Output size: $(size_get)"
+			bitrate "Bitrate: $(bitrate_shown)")
+		level31_off ||
+			items+=(level31 "H.264 Level 3.1: $( [ "$(ctrl_get h_264_level_3_1)" = 1 ] && echo on || echo off )")
+	fi
+	if [ "${i:-0}" = 0 ]; then
+		items+=(range "HDMI color range: $( [ "$(ctrl_get hdmi_color_range)" = 1 ] && echo Expanded || echo Standard )")
+	fi
+	if [ "${i:-0}" -ge 2 ]; then
+		items+=(stretch "Stretch SD input: $( [ "$(ctrl_get stretch_sd_input)" = 1 ] && echo on || echo off )")
+	fi
+	if hue_off; then
+		items+=(picture "Picture: brightness $(ctrl_get brightness), contrast $(ctrl_get contrast), saturation $(ctrl_get saturation)")
+	else
+		items+=(picture "Picture: brightness $(ctrl_get brightness), contrast $(ctrl_get contrast), saturation $(ctrl_get saturation), hue $(ctrl_get hue)")
+	fi
+	if [ "${i:-0}" -ge 1 ]; then
+		items+=(gain "Audio gain: $(ctrl_get analog_audio_gain_db) dB")
+	fi
+	choice=$(whiptail --title "$TITLE ($DEV)" --notags --menu "Settings" 21 78 11 \
+		"${items[@]}" quit "Quit" 3>&1 1>&2 2>&3) || break
+	case "$choice" in
+	profiles) menu_profiles ;;
+	input) menu_input ;;
+	output) menu_output ;;
+	bitrate) menu_bitrate ;;
+	range) menu_range ;;
+	picture) menu_picture ;;
+	gain) value_menu analog_audio_gain_db "Audio gain in dB" -12 12 ;;
+	stretch) menu_stretch ;;
+	compout) menu_comp_output ;;
+	level31) menu_level31 ;;
+	*) break ;;
+	esac
+done

@@ -1,0 +1,75 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0
+#
+# Extract the Elgato Game Capture HD firmware from Elgato's "Game Capture"
+# installer for Windows (GameCaptureSetup*.msi) into /lib/firmware/gchd/.
+#
+#   extract_firmware_windows [PATH/TO/GameCaptureSetup.msi]
+#
+# Without an argument the installer is taken from this directory
+# (firmware/). Needs 7z (p7zip). Exits with status 0 when all firmware
+# files are in place, 1 otherwise.
+
+FIRMWARE_DIR=/lib/firmware/gchd
+FILES="MB86H57_H58_IDLE MB86H57_H58_ENC_H MB86M01_ASSP_NSEC_IDLE MB86M01_ASSP_NSEC_ENC_H"
+# SHA-256 of the files in GameCaptureSetup_3.20.33.1533_x64.msi: the
+# original Game Capture HD (MB86H57_H58) and the later model (MB86M01).
+# Files from another installer version are installed with a note (the
+# device checks its firmware itself; a wrong file cannot harm the
+# computer).
+KNOWN="49c4b2fc9c1d1be8206cca4b356c13b3ded640ea328fdbd464a6aab279cd47f2  MB86H57_H58_IDLE
+c38b004ae7be1cbd956b8a1e11d3341d3d2df2bd3f92460538a37252dbfffc6b  MB86H57_H58_ENC_H
+7fa65b482f995b4ba23fbe72b1b49feab764fbd75874e2438d704db3b8f34df0  MB86M01_ASSP_NSEC_IDLE
+22d9d9b4e5a1a3b6ec3953dacaa2d17ab4cf157ab08c308f07afc0346388393b  MB86M01_ASSP_NSEC_ENC_H"
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+fail() { echo "Firmware: $*" >&2; exit 1; }
+
+type 7z >/dev/null 2>&1 || fail "7z is needed (package p7zip-full, p7zip or 7zip)."
+
+msi=${1:-}
+if [ -z "$msi" ]; then
+	for f in "$HERE"/GameCaptureSetup*.msi; do
+		[ -f "$f" ] && { msi=$f; break; }
+	done
+fi
+[ -n "$msi" ] && [ -f "$msi" ] || fail "no GameCaptureSetup*.msi found. Download Elgato's \"Game Capture\" software for Windows and put the .msi file into $HERE, or give its path as argument."
+
+# The installer is unpacked with the user's rights; only the finished
+# firmware files are installed as root.
+SUDO=
+[ "$(id -u)" = 0 ] || SUDO=sudo
+
+echo "Firmware: extracting from $msi"
+tmp=$(mktemp -d) || fail "cannot create a temporary directory"
+trap 'rm -rf "$tmp"' EXIT
+
+7z e -y -o"$tmp/msi" "$msi" x86_yPushFile3.dll >/dev/null ||
+	fail "x86_yPushFile3.dll not found in $msi (not the Game Capture HD installer?)"
+# shellcheck disable=SC2086
+7z e -y -o"$tmp/fw" -r "$tmp/msi/x86_yPushFile3.dll" $FILES >/dev/null ||
+	fail "extraction from x86_yPushFile3.dll failed"
+for f in $FILES; do
+	[ -f "$tmp/fw/$f" ] && [ ! -L "$tmp/fw/$f" ] && [ -s "$tmp/fw/$f" ] ||
+		fail "$f not found in x86_yPushFile3.dll"
+done
+if (cd "$tmp/fw" && printf '%s\n' "$KNOWN" | sha256sum --quiet -c - >/dev/null 2>&1); then
+	echo "Firmware: checksums match the known files (installer 3.20.33.1533)"
+else
+	echo "Firmware: note: the files differ from the known ones (another installer version?); installing them anyway"
+	# shellcheck disable=SC2086
+	(cd "$tmp/fw" && sha256sum $FILES)
+fi
+$SUDO mkdir -p "$FIRMWARE_DIR" || fail "cannot create $FIRMWARE_DIR"
+for f in $FILES; do
+	$SUDO install -m 0644 "$tmp/fw/$f" "$FIRMWARE_DIR/$f" || fail "cannot install $FIRMWARE_DIR/$f"
+done
+
+missing=
+for f in $FILES; do
+	[ -s "$FIRMWARE_DIR/$f" ] || missing="$missing $f"
+done
+[ -z "$missing" ] || fail "missing after extraction:$missing"
+
+echo "Firmware: installed to $FIRMWARE_DIR"
+exit 0
