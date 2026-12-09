@@ -1,0 +1,369 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0
+#
+# gchd-test: hardware test suite of the elgato_gchd driver (Elgato Game
+# Capture HD) and its programs.
+#
+#   bash gchd-test                       menu
+#   bash gchd-test PART fast|deep        one part (e.g. composite)
+#   bash gchd-test all fast|deep         every part
+#   bash gchd-test --list                the parts and their cases
+#   --only TEXT[,TEXT...]                only the cases whose title
+#                                        contains a TEXT (e.g. "unplugged")
+#   --debug, --no-debug                  the driver's debug messages on
+#                                        (with the checks that read them)
+#                                        or off; default: on for deep,
+#                                        off for fast
+#
+# For development: --repo DIR [--branch NAME] builds and installs that
+# checkout of the driver (its installer, core part) before testing.
+#
+# The fast test checks the driver as installed (debug parameter off): its
+# core and capture on every input; every case also checks that the driver
+# logged nothing besides its start and stop. The programs (settings
+# window, text menu, OBS plugin, installer) are in the deep test only. The deep test checks everything with the
+# driver's debug messages on while the suite runs, and the checks that
+# read them (source and mode changes, encoder restarts, signal loss). The
+# tester is asked only for what needs hands or eyes. At the end a summary
+# to paste into an issue; the full log is in ~/gchd-test-logs.
+#
+# Needs: v4l2-ctl and v4l2-compliance (v4l-utils), ffmpeg, ffprobe, ffplay
+# (ffmpeg), sudo.
+
+set -u
+# Numbers with a decimal point (measurements, comparisons) in any locale.
+export LC_ALL=C
+
+HERE=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
+SUITE_VERSION=$(cat "$HERE/VERSION" 2>/dev/null || echo unknown)
+# shellcheck source=lib/runner.sh
+. "$HERE/lib/runner.sh"
+# shellcheck source=lib/measure.sh
+. "$HERE/lib/measure.sh"
+# shellcheck source=lib/links.conf
+. "$HERE/lib/links.conf"
+
+# ------------------------------------------------------------ registry
+
+PARTS=()		# part names in menu order
+declare -A PART_TITLE PART_SETUP PART_ROUNDS PART_ROUND PART_EACH
+CASES=()		# "part|tag|title|function|scope"
+
+# part NAME TITLE SETUP [ROUNDS ROUND [EACH]]: a part of the suite (an input or a
+# program). With ROUNDS (prints the rounds, e.g. the TV systems the tester
+# has) its cases run once per round, ROUND NAME NUMBER starting each round
+# (e.g. connecting that source); cases with the scope "once" only in the
+# last round.
+part() {
+	PARTS+=("$1"); PART_TITLE[$1]=$2; PART_SETUP[$1]=$3
+	PART_ROUNDS[$1]=${4:-}; PART_ROUND[$1]=${5:-}; PART_EACH[$1]=${6:-round}
+}
+# tcase PART fast|deep TITLE FUNCTION [once]: a case; fast cases run in
+# both tests.
+tcase() { CASES+=("$1|$2|$3|$4|${5:-round}"); }
+
+# shellcheck source=parts/analog.sh
+. "$HERE/parts/analog.sh"
+# shellcheck source=parts/composite.sh
+. "$HERE/parts/composite.sh"
+# shellcheck source=parts/svideo.sh
+. "$HERE/parts/svideo.sh"
+# shellcheck source=parts/component.sh
+. "$HERE/parts/component.sh"
+# shellcheck source=parts/hdmi.sh
+. "$HERE/parts/hdmi.sh"
+# shellcheck source=parts/programs.sh
+. "$HERE/parts/programs.sh"
+
+# ------------------------------------------------------------ running
+
+# run_part NAME: its setup, then its cases (all, or the fast ones).
+run_part() {
+	local c p t title fn scope any=
+	for c in "${CASES[@]}"; do
+		IFS='|' read -r p t title fn scope <<< "$c"
+		[ "$p" = "$1" ] || continue
+		[ "$MODE" = deep ] || [ "$t" = fast ] || continue
+		case_wanted "$title" && any=1
+	done
+	[ -n "$any" ] || return 0
+	PART=$1
+	CASE=setup
+	printf '\n%s##### %s (%s test)%s\n' "$B" "${PART_TITLE[$1]}" "$MODE" "$N"
+	log ""
+	log "##### ${PART_TITLE[$1]} ($MODE test)"
+	"${PART_SETUP[$1]}"
+	local rounds=- r n=0 last scope
+	[ -n "${PART_ROUNDS[$1]}" ] && rounds=$("${PART_ROUNDS[$1]}")
+	[ -n "$rounds" ] || rounds=-
+	last=$(echo "$rounds" | awk '{ print $NF }')
+	for r in $rounds; do
+		n=$((n + 1))
+		round_has_cases "$1" "$r" "$last" || continue
+		if [ "$r" != - ]; then
+			printf '\n%s----- %s: %s%s\n' "$B" "${PART_TITLE[$1]}" "$r" "$N"
+			log "----- $r"
+			"${PART_ROUND[$1]}" "$r" $n
+		fi
+		for c in "${CASES[@]}"; do
+			IFS='|' read -r p t title fn scope <<< "$c"
+			[ "$p" = "$1" ] || continue
+			[ "$MODE" = deep ] || [ "$t" = fast ] || continue
+			[ "$scope" = once ] && [ "$r" != "$last" ] && continue
+			case_wanted "$title" || continue
+			if [ "$r" != - ] && [ "$scope" != once ]; then
+				case_start "$title ($r)"
+			else
+				case_start "$title"
+			fi
+			"$fn"
+			case_end
+		done
+	done
+}
+
+# case_wanted TITLE: the case is chosen (--only: texts separated by commas).
+case_wanted() {
+	local w
+	[ -n "$ONLY" ] || return 0
+	while IFS= read -r w; do
+		[ -n "$w" ] && printf '%s\n' "$1" | grep -qiF -- "$w" && return 0
+	done <<< "${ONLY//,/$'\n'}"
+	return 1
+}
+# round_has_cases PART ROUND LAST: a case of the part runs in this round.
+round_has_cases() {
+	local c p t title fn scope
+	for c in "${CASES[@]}"; do
+		IFS='|' read -r p t title fn scope <<< "$c"
+		[ "$p" = "$1" ] || continue
+		[ "$MODE" = deep ] || [ "$t" = fast ] || continue
+		[ "$scope" = once ] && [ "$2" != "$3" ] && continue
+		case_wanted "$title" && return 0
+	done
+	return 1
+}
+
+# part_has_fast PART: the part has fast cases (the programs have none).
+part_has_fast() {
+	local c p t title fn scope
+	for c in "${CASES[@]}"; do
+		IFS='|' read -r p t title fn scope <<< "$c"
+		[ "$p" = "$1" ] && [ "$t" = fast ] && return 0
+	done
+	return 1
+}
+
+list_cases() {
+	local name c p t title fn scope
+	for name in "${PARTS[@]}"; do
+		echo "${PART_TITLE[$name]} ($name):"
+		for c in "${CASES[@]}"; do
+			IFS='|' read -r p t title fn scope <<< "$c"
+			[ "$p" = "$name" ] || continue
+			if [ -n "${PART_ROUNDS[$name]}" ] && [ "$scope" != once ]; then
+				printf '  %-5s %s (each %s)\n' "$t" "$title" "${PART_EACH[$name]}"
+			else
+				printf '  %-5s %s\n' "$t" "$title"
+			fi
+		done
+	done
+}
+
+need_tools() {
+	local t missing=
+	for t in v4l2-ctl ffmpeg ffprobe ffplay sudo; do
+		command -v $t >/dev/null || missing="$missing $t"
+	done
+	if [ -n "$missing" ]; then
+		echo "Missing:$missing (packages: v4l-utils, ffmpeg)." >&2
+		exit 1
+	fi
+}
+
+# build_checkout DIR BRANCH: install the driver of a checkout (development).
+build_checkout() {
+	local dir=$1 branch=$2
+	say "== development (--repo): installing the driver of $dir${branch:+ ($branch)} before the test"
+	( cd "$dir" || exit 1
+	  git fetch -q origin || exit 1
+	  [ -z "$branch" ] || git checkout -q "$branch" || exit 1
+	  git pull -q --ff-only || { echo "git pull failed (local changes?)"; exit 1; }
+	  [ -z "$branch" ] || [ "$(git rev-parse HEAD)" = "$(git rev-parse "origin/$branch")" ] ||
+		{ echo "the checkout is not at origin/$branch"; exit 1; }
+	) 2>&1 | tee -a "$LOG"
+	[ "${PIPESTATUS[0]}" = 0 ] || { say "${R}Stopping: the checkout could not be updated.${N}"; exit 1; }
+	BUILT="$(git -C "$dir" log -1 --format='%h %s' | cut -c1-70)"
+	say "commit: $BUILT"
+	# The installer's output goes to the log only.
+	log "\$ bash $dir/install-driver.sh --core --yes --in-terminal"
+	if bash "$dir/install-driver.sh" --core --yes --in-terminal < /dev/null >> "$LOG" 2>&1; then
+		say "   installed ($(driver_version)); its output is in the log"
+	else
+		say "${R}Stopping: installing the driver failed; see the log.${N}"
+		exit 1
+	fi
+}
+
+# tester_cases: the cases that need equipment the developers do not have;
+# the chosen one is run (RUN_NAME, MODE set; 1 when nothing is chosen).
+tester_cases() {
+	local a
+	printf '\n%sCases that need testers with other equipment%s\n' "$B" "$N"
+	cat <<TEXT
+The developers cannot test these. If you can, run it and post the summary
+in its issue (also when everything passes).
+
+  1) Original Game Capture HD (USB IDs 0fd9:0044, 004e, 0051; the newer
+     model is 005d). Runs the deep test of the input your source is on.
+     Issue: $ISSUE_ORIGINAL
+
+  2) HDMI 1080i: a source that outputs 1080i over HDMI without copy
+     protection (HDCP). Runs the HDMI deep test; answer yes to 1080i.
+     Issue: $ISSUE_HDMI_1080I
+
+Every open test request (other modes, distributions, kernels, OBS
+versions): $ISSUE_TESTING
+
+TEXT
+	printf 'Choice (Enter: back): '
+	read -r a
+	case "$a" in
+	1)	say "Device: USB 0fd9:$(usb_id)"
+		case "$(usb_id)" in
+		0044|004e|0051) ;;
+		*) say "${R}This device is not the original model (0044/004e/0051); its summary would not help that issue.${N}"
+		   ask_yn "Run anyway?" || return 1 ;;
+		esac
+		printf 'Your source is on: 1) composite  2) S-video  3) component  4) HDMI: '
+		read -r a
+		case "$a" in
+		1) RUN_NAME=composite ;;
+		2) RUN_NAME=svideo ;;
+		3) RUN_NAME=component ;;
+		4) RUN_NAME=hdmi ;;
+		*) return 1 ;;
+		esac
+		MODE=deep
+		return 0 ;;
+	2)	RUN_NAME=hdmi
+		MODE=deep
+		return 0 ;;
+	esac
+	return 1
+}
+
+menu() {
+	local i a name
+	while :; do
+		printf '\n%sElgato Game Capture HD test suite%s (suite %s)\n' "$B" "$N" "$SUITE_VERSION"
+		printf 'Device: %s, USB 0fd9:%s, driver %s\n\n' "${DEV:-none}" "$(usb_id)" "$(driver_version)"
+		i=1
+		for name in "${PARTS[@]}"; do
+			printf '  %d) %s\n' $i "${PART_TITLE[$name]}"
+			i=$((i + 1))
+		done
+		printf '  f) Full fast test (the driver: every input)\n'
+		printf '  d) Full deep test (every part, everything)\n'
+		printf '  o) Cases that need other testers (original model, HDMI 1080i)\n'
+		printf '  l) List the cases\n'
+		printf '  q) Quit\n'
+		printf '\nChoice: '
+		read -r a
+		case "$a" in
+		q|Q) exit 0 ;;
+		f|F) MODE=fast; RUN_NAME=all; return ;;
+		d|D) MODE=deep; RUN_NAME=all; return ;;
+		o|O) tester_cases && return ;;
+		l|L) list_cases ;;
+		*)
+			if [[ "$a" =~ ^[0-9]+$ ]] && [ "$a" -ge 1 ] && [ "$a" -le ${#PARTS[@]} ]; then
+				RUN_NAME=${PARTS[$((a - 1))]}
+				if ! part_has_fast "$RUN_NAME"; then MODE=deep
+				elif ask_yn "Deep test (everything, longer)? No: fast test"; then MODE=deep; else MODE=fast; fi
+				return
+			fi ;;
+		esac
+	done
+}
+
+# ------------------------------------------------------------ main
+
+REPO_DIR=
+ONLY=
+REPO_BRANCH=
+BUILT=
+RUN_NAME=
+ARGS=()
+while [ $# -gt 0 ]; do
+	case "$1" in
+	--repo) REPO_DIR=$2; shift 2 ;;
+	--branch) REPO_BRANCH=$2; shift 2 ;;
+	--list) list_cases; exit 0 ;;
+	--only) ONLY=$2; shift 2 ;;
+	--debug) DEBUG=1; DEBUG_SET=1; shift ;;
+	--no-debug) DEBUG=0; DEBUG_SET=1; shift ;;
+	-h|--help) sed -n '3,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+	*) ARGS+=("$1"); shift ;;
+	esac
+done
+need_tools
+if [ ${#ARGS[@]} -ge 1 ]; then
+	RUN_NAME=${ARGS[0]}
+	MODE=${ARGS[1]:-fast}
+	case "$MODE" in fast|deep) ;; *) echo "fast or deep, not '$MODE'" >&2; exit 2 ;; esac
+	if [ "$RUN_NAME" != all ] && [ -z "${PART_TITLE[$RUN_NAME]:-}" ]; then
+		echo "unknown part '$RUN_NAME'; parts: ${PARTS[*]} (or all)" >&2
+		exit 2
+	fi
+	if [ "$RUN_NAME" != all ] && [ "$MODE" = fast ] && ! part_has_fast "$RUN_NAME"; then
+		echo "'$RUN_NAME' is tested in the deep test only: bash gchd-test $RUN_NAME deep" >&2
+		exit 2
+	fi
+fi
+
+STAMP=$(date +%Y%m%d-%H%M%S)
+mkdir -p "$HOME/gchd-test-logs"
+WORK=$HOME/gchd-test-logs/suite-$STAMP
+mkdir -p "$WORK"
+LOG=$WORK.log
+sudo -v || exit 1
+trap 'klog_stop; redact_logs' EXIT
+# Ctrl-C: the case's kernel messages and the summary are kept.
+interrupted() {
+	trap - INT
+	viewer_stop
+	[ -n "${CASE_KMARK:-}" ] && case_end
+	debug_off
+	result WARN "test stopped by the tester"
+	summary
+	exit 130
+}
+trap interrupted INT
+
+[ -n "$REPO_DIR" ] && build_checkout "$REPO_DIR" "$REPO_BRANCH"
+if ! wait_dev 3; then
+	prompt "Plug in the Elgato Game Capture HD (the driver must be installed)."
+	wait_dev 15 || { say "${R}No Elgato Game Capture HD found (driver installed and loaded?).${N}"; exit 1; }
+fi
+[ -n "$RUN_NAME" ] || menu
+WORK_NEW=$HOME/gchd-test-logs/suite-$RUN_NAME-$MODE-$STAMP
+mv "$WORK" "$WORK_NEW" && mv "$LOG" "$WORK_NEW.log" 2>/dev/null
+WORK=$WORK_NEW; LOG=$WORK.log; touch "$LOG"
+klog_start
+# Debug messages: on for the deep test, off for the fast one (the driver
+# as installed), unless --debug or --no-debug was given.
+if [ -z "${DEBUG_SET:-}" ]; then
+	if [ "$MODE" = deep ]; then DEBUG=1; else DEBUG=0; fi
+fi
+[ "$DEBUG" = 1 ] || debug_off
+log "gchd-test $RUN_NAME $MODE$([ "$DEBUG" = 1 ] && echo ' debug') $STAMP; suite $SUITE_VERSION; device $DEV USB 0fd9:$(usb_id); driver $(driver_version); kernel $(uname -r)"
+
+if [ "$RUN_NAME" = all ]; then
+	for p in "${PARTS[@]}"; do run_part "$p"; done
+else
+	run_part "$RUN_NAME"
+fi
+viewer_stop
+debug_off
+summary
