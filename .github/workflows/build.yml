@@ -1,0 +1,47 @@
+name: Build
+
+on:
+  push:
+    branches: [dev, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  driver:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kernel headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y linux-headers-generic
+      - name: Build the driver (W=1, warnings are errors)
+        run: |
+          KDIR=$(ls -d /usr/src/linux-headers-*-generic | sort -V | tail -1)
+          make -C "$KDIR" M="$PWD/src/driver" modules W=1 2>&1 | tee build.log
+          ! grep -E 'warning:|error:' build.log | grep -v 'compiler differs'
+
+  obs-plugin:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install libobs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake pkg-config libobs-dev qt6-base-dev \
+            libavformat-dev libavcodec-dev libavutil-dev
+      - name: Build the OBS plugin
+        run: |
+          cmake -S src/obs-plugin -B build
+          cmake --build build
+
+  shellcheck:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: |
+          shellcheck install-driver.sh firmware/extract_firmware_windows \
+            src/settings/gchd-settings src/settings/gchd-profile
