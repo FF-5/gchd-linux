@@ -78,6 +78,17 @@ Modes (± 10):
 | `A13C` | 25 Hz |
 | `AD4D` | no signal |
 
+A field rate not in the table is taken as 60 Hz. The lines and the field
+rate together give the mode, its size and its frame rate.
+
+| Source | Status |
+|---|---|
+| 480p, 576p, 720p60, 720p50, 1080p60, 1080p50, 1080p30, 1080p25 | Tested |
+| 1080i60, 1080i50 | Not tested |
+| 480i, 576i | Not tested: whether the device reports a line value in the table is not known; a value outside it is reported as no signal |
+| 720p30, 720p25 | Not tested, probably not working: recognized as 720 lines at 30 or 25 Hz, but the encoder setup for 720p at the source size uses the timing of 60 or 50 frames per second; the frame rate of the stream is then not the source's |
+| 24 Hz sources (720p24, 1080p24) | Not tested, not working as such: the field rate is not in the table, so the source is configured at 60 Hz |
+
 ## 4. While capturing
 
 The mode worker reads `6A`, `64/63` and `66/65` (bank `CC`) every 0.75 s
