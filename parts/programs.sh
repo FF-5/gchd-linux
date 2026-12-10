@@ -376,18 +376,18 @@ tcase obs deep "signal lost: black picture, back by itself" o_signal
 
 # ------------------------------------------------------------ installer
 
-INST_DIR=
+INST_DIR= INSTALLER=
 i_setup() {
 	local d
-	INST_DIR=
+	INST_DIR= INSTALLER=
 	for d in "${REPO_DIR:-}" "$HOME/gchd-linux" "$HOME/elgato-gchd"; do
-		[ -n "$d" ] && [ -f "$d/install-driver.sh" ] && { INST_DIR=$d; break; }
+		[ -n "$d" ] && INSTALLER=$(installer_in "$d") && { INST_DIR=$d; break; }
 	done
 	unset "HAVE[inst]"
-	if [ -n "$INST_DIR" ]; then HAVE["inst"]=1; say "installer: $INST_DIR/install-driver.sh"; else
-		HAVE["inst"]=0; say "${R}No driver source folder with install-driver.sh (~/gchd-linux, ~/elgato-gchd or --repo DIR): the installer cases are skipped.${N}"; fi
+	if [ -n "$INST_DIR" ]; then HAVE["inst"]=1; say "installer: $INSTALLER"; else
+		HAVE["inst"]=0; say "${R}No driver source folder with the installer (setup) in ~/gchd-linux, ~/elgato-gchd or --repo DIR: the installer cases are skipped.${N}"; fi
 }
-inst() { log "\$ bash $INST_DIR/install-driver.sh $*"; bash "$INST_DIR/install-driver.sh" "$@" --in-terminal < /dev/null >> "$LOG" 2>&1; }
+inst() { log "\$ bash $INSTALLER $*"; bash "$INSTALLER" "$@" --in-terminal < /dev/null >> "$LOG" 2>&1; }
 src_version() { sed -n 's/^PACKAGE_VERSION="\(.*\)"/\1/p' "$INST_DIR/src/driver/dkms.conf"; }
 # i_files: 1 when the files of every part are installed (missing ones
 # are logged).

@@ -490,3 +490,13 @@ summary() {
 	[ -n "$KLOG" ] && echo "Kernel messages of the whole test: $KLOG"
 	return 0
 }
+
+# installer_in DIR: the installer of a driver checkout or download
+# (setup; install-driver.sh up to 1.0.0); nothing when there is none.
+installer_in() {
+	local f
+	for f in setup install-driver.sh; do
+		[ -f "$1/$f" ] && { echo "$1/$f"; return 0; }
+	done
+	return 1
+}

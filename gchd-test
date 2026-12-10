@@ -196,8 +196,10 @@ build_checkout() {
 	BUILT="$(git -C "$dir" log -1 --format='%h %s' | cut -c1-70)"
 	say "commit: $BUILT"
 	# The installer's output goes to the log only.
-	log "\$ bash $dir/install-driver.sh --core --yes --in-terminal"
-	if bash "$dir/install-driver.sh" --core --yes --in-terminal < /dev/null >> "$LOG" 2>&1; then
+	local installer
+	installer=$(installer_in "$dir") || { say "${R}Stopping: no installer (setup) in $dir.${N}"; exit 1; }
+	log "\$ bash $installer --core --yes --in-terminal"
+	if bash "$installer" --core --yes --in-terminal < /dev/null >> "$LOG" 2>&1; then
 		say "   installed ($(driver_version)); its output is in the log"
 	else
 		say "${R}Stopping: installing the driver failed; see the log.${N}"
