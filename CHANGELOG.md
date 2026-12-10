@@ -14,6 +14,8 @@ newest first. Versions are the driver's (`PACKAGE_VERSION` in
   (`GCHD_OUT_480X360`), like the other outputs; no change in behavior.
 - `CREDITS.md` and the README describe the original project as what it
   was: a Linux program, not a driver.
+- The documentation lists the tested HDMI modes and the HDMI and
+  component modes that are not tested (720p30, 720p25, 24 Hz sources).
 
 ## 1.0.0 — 2026-12-09
 
