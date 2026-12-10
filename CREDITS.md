@@ -1,22 +1,23 @@
 # Credits
 
 People and projects whose work this driver builds on. The driver grew out
-of the Game Capture HD Linux driver project
-(<https://github.com/tolga9009/elgato-gchd>), a userspace driver; its
-research into the device made this one possible.
+of the original Game Capture HD project for Linux
+(<https://github.com/tolga9009/elgato-gchd>), a Linux program that
+captured from the device; its research into the device made this driver
+possible.
 
 
 ## Persons
 
 * Tolga Cakir [@tolga9009](https://github.com/tolga9009)  
-Started the original project and wrote its userspace driver: the USB
-protocol of the device, loading its firmware, the encoder setup and the
-first supported inputs. That driver was the starting point and the
-reference for this kernel driver; parts of this driver are derived from its
+Started the original project and wrote its program: the USB protocol of
+the device, loading its firmware, the encoder setup and the first
+supported inputs. That program was the starting point for this kernel
+driver; parts of this driver are derived from its
 research and code (MIT license, [`LICENSE.MIT`](LICENSE.MIT)).
 
 * Scott Dossey [@seveirein](https://github.com/seveirein)  
-Overhauled the original driver and added support for the newer Game Capture
+Overhauled the original program and added support for the newer Game Capture
 HD revision (`0fd9:005d`), the model this driver supports, together with
 the detection of the input source and its mode, component and composite
 capture, 1080i and the color space detection. His work on the internal

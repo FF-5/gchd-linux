@@ -10,6 +10,8 @@ newest first. Versions are the driver's (`PACKAGE_VERSION` in
 - The driver's author (`modinfo`) is the maintainer's name.
 - Internal: the 480 × 360 output is named by its size in the code
   (`GCHD_OUT_480X360`), like the other outputs; no change in behavior.
+- `CREDITS.md` and the README describe the original project as what it
+  was: a Linux program, not a driver.
 
 ## 1.0.0 — 2026-12-09
 
