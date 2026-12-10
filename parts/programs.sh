@@ -376,10 +376,10 @@ tcase obs deep "signal lost: black picture, back by itself" o_signal
 
 # ------------------------------------------------------------ installer
 
-INST_DIR= INSTALLER=
+INST_DIR="" INSTALLER=""
 i_setup() {
 	local d
-	INST_DIR= INSTALLER=
+	INST_DIR="" INSTALLER=""
 	for d in "${REPO_DIR:-}" "$HOME/gchd-linux" "$HOME/elgato-gchd"; do
 		[ -n "$d" ] && INSTALLER=$(installer_in "$d") && { INST_DIR=$d; break; }
 	done
