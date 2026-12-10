@@ -39,11 +39,11 @@ modules is not supported".
    (`GameCaptureSetup*.msi`) and put the file into the `firmware/`
    folder. The driver needs firmware from it that cannot be distributed
    with the driver.
-2. Run the installer (double-click `install-driver.sh` in the file
-   manager, or in a terminal):
+2. Run the installer (double-click `setup` in the file manager, or in a
+   terminal):
 
    ```sh
-   ./install-driver.sh
+   ./setup
    ```
 
    It always installs the core (the kernel driver) and asks for each
@@ -72,14 +72,14 @@ modules is not supported".
      downloaded once, and installed in
      `~/.var/app/com.obsproject.Studio/config/obs-studio/plugins`).
      Without an OBS it skips the plugin (install OBS, then
-     `./install-driver.sh --obs`); the OBS Snap cannot load it.
+     `./setup --obs`); the OBS Snap cannot load it.
 
    Missing packages (kernel headers, compiler, `dkms`, `7z`, `whiptail`,
    `v4l-utils`, the GTK 3 Python bindings,
    the OBS and FFmpeg development packages, `cmake`) are named and can be
    installed on request.
 
-Remove everything with `./install-driver.sh --uninstall` (the extracted
+Remove everything with `./setup --uninstall` (the extracted
 firmware too; saved profiles are kept), or one optional part with
 `--uninstall --settings` or `--uninstall --obs`.
 

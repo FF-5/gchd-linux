@@ -3,7 +3,7 @@
 # frame buffer) in user space with libFuzzer, AddressSanitizer and
 # UndefinedBehaviorSanitizer.
 #
-#   tools/fuzz/run.sh REPO [SECONDS] [small|full]
+#   tools/fuzz/run REPO [SECONDS] [small|full]
 #
 # stream.c of the checkout REPO, with ts.c appended, is preprocessed by
 # kbuild (kernel headers needed) and the result compiled with clang; mock.c holds

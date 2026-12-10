@@ -5,7 +5,7 @@
 This repository develops `elgato_gchd`, a Linux V4L2 kernel driver (C,
 DKMS, `src/driver/`) for the Elgato Game Capture HD, an OBS source
 plugin (`src/obs-plugin/`), settings programs (`src/settings/`), an
-installer (`install-driver.sh`) and the product documentation (`docs/`).
+installer (`setup`) and the product documentation (`docs/`).
 The documentation is the reference for the device protocol and the
 driver.
 
@@ -39,7 +39,7 @@ make -C /lib/modules/$(uname -r)/build M=$PWD/src/driver modules W=1
 make -C /lib/modules/$(uname -r)/build M=$PWD/src/driver clean
 
 # scripts
-shellcheck install-driver.sh firmware/extract_firmware_windows src/settings/gchd-settings src/settings/gchd-profile
+shellcheck setup firmware/extract_firmware_windows src/settings/gchd-settings src/settings/gchd-profile
 
 # OBS plugin (needs the libobs development files)
 cmake -S src/obs-plugin -B /tmp/obs-build && cmake --build /tmp/obs-build
@@ -49,8 +49,8 @@ Without the running kernel's headers, use any installed
 `/usr/src/linux-headers-*` directory (Ubuntu:
 `apt-get install linux-headers-<version>-generic`).
 
-Refactors are proven identical with `tools/compare-objs.sh` or
-`tools/compare-mailbox-ops.py` (see `tools/README.md`, RULES D4).
+Refactors are proven identical with `tools/compare-objs` or
+`tools/compare-mailbox-ops` (see `tools/README.md`, RULES D4).
 
 ## Hardware tests
 

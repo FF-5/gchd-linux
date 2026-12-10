@@ -2,7 +2,7 @@
 """Compare the mailbox/USB operation stream of the driver (src/driver/)
 between two revisions.
 
-tools/compare-objs.sh proves identity at machine-code level. Refactors that
+tools/compare-objs proves identity at machine-code level. Refactors that
 replace one call-site idiom by another (local macros -> gchd_mailbox.h,
 compound literals -> named arrays) are semantically identical but can change
 register allocation and constant encoding, so the machine code differs. This
@@ -19,7 +19,7 @@ tool works one level higher:
 Identical output means: same functions, same control flow, same mailbox
 operations with the same bytes in the same order. Anything else is printed.
 
-Usage: tools/compare-mailbox-ops.py [--alias old=new ...] [OLD_REV] [NEW_REV|WORKTREE]
+Usage: tools/compare-mailbox-ops [--alias old=new ...] [OLD_REV] [NEW_REV|WORKTREE]
   --alias  treat identifier `old` in OLD_REV as `new` (renamed helpers).
 """
 import os, re, subprocess, sys, tempfile, glob, difflib
@@ -52,7 +52,7 @@ def export(rev, dest):
         subprocess.check_call(['cp', '-r', os.path.join(TOP, d) + '/.', dest])
     else:
         a = subprocess.Popen(['git', '-C', TOP, 'archive', rev, d], stdout=subprocess.PIPE)
-        subprocess.check_call(['tar', '-x', '-C', dest, '--strip-components=1'], stdin=a.stdout)
+        subprocess.check_call(['tar', '-x', '-C', dest, '--strip-components=%d' % (d.count('/') + 1)], stdin=a.stdout)
         a.wait()
 
 

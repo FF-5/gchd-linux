@@ -5,10 +5,10 @@
 # debugging. It is installed next to the distribution's kernel, which stays
 # the default: the debug kernel is booted once with grub-reboot.
 #
-#   tools/debug-kernel.sh build     download, configure, build the packages
-#   tools/debug-kernel.sh install   install them and boot the debug kernel
+#   tools/debug-kernel build     download, configure, build the packages
+#   tools/debug-kernel install   install them and boot the debug kernel
 #                                   once at the next restart
-#   tools/debug-kernel.sh remove    uninstall the debug kernel
+#   tools/debug-kernel remove    uninstall the debug kernel
 #
 # Source: kernel.org linux-6.8.12 (the version of Ubuntu 24.04's kernel),
 # checked against kernel.org's sha256sums.asc. Configuration: the running
@@ -116,14 +116,14 @@ do_build() {
 		die "build failed (the end of the log is above)"
 	fi
 	ls "$DIR/linux-image-$VER-${NAME}"_*.deb "$DIR/linux-headers-$VER-${NAME}"_*.deb
-	echo "Built. Next: tools/debug-kernel.sh install"
+	echo "Built. Next: tools/debug-kernel install"
 }
 
 do_install() {
 	local img hdr kernel=$VER-$NAME entry
 	img=$(find "$DIR" -maxdepth 1 -name "linux-image-${kernel}_*.deb" | head -1)
 	hdr=$(find "$DIR" -maxdepth 1 -name "linux-headers-${kernel}_*.deb" | head -1)
-	[ -n "$img" ] && [ -n "$hdr" ] || die "no packages; run: tools/debug-kernel.sh build"
+	[ -n "$img" ] && [ -n "$hdr" ] || die "no packages; run: tools/debug-kernel build"
 	# A DKMS module that does not build for the new kernel makes dpkg fail
 	# although the kernel itself is installed: show the driver's build log
 	# and go on, so the kernel can still be signed and booted.
