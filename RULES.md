@@ -47,7 +47,8 @@ before starting and check them again before every commit.
    git ls-tree -r --name-only master | grep -E '^(AGENTS|RULES|TASK)\.md$|^tools/' && echo "ERROR: development file on master"
    ```
 
-   The last command must print nothing. `master` holds the product
+   The last command must print nothing. The build workflow checks the
+   same on `master` and on pull requests to it. `master` holds the product
    (driver, OBS plugin, settings programs, installer, udev rules,
    firmware script, `docs/`, READMEs, changelog, credits, licenses),
    `CONTRIBUTING.md` and `.github/` (GitHub reads them from the default
