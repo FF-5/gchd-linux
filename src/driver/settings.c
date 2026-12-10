@@ -165,7 +165,7 @@ unsigned int gchd_rate_slot(const struct gchd *d)
  u32 h = gchd_hd(d) ? gchd_hd_src_height(d) : d->input_height;
  bool il = gchd_hd(d) ? gchd_hd_src_interlaced(d) : d->input_interlaced;
 
- if (out == GCHD_OUT_MOBILE)
+ if (out == GCHD_OUT_480X360)
   return GCHD_RATE_360;
  if (out == GCHD_OUT_640X480 || d->input >= 2)
   return GCHD_RATE_SD;
@@ -331,7 +331,7 @@ void gchd_settings_load(struct gchd *d)
 {
  unsigned int i;
 
- d->analog_out = gchd_set_output <= GCHD_OUT_MOBILE ? gchd_set_output :
+ d->analog_out = gchd_set_output <= GCHD_OUT_480X360 ? gchd_set_output :
                                                       GCHD_OUT_STANDARD;
  d->pixfmt = gchd_set_format ? V4L2_PIX_FMT_MPEG : V4L2_PIX_FMT_H264;
  d->stretch = !!gchd_set_stretch;

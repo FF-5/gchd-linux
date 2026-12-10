@@ -32,7 +32,7 @@
 /* Output sizes (composite/S-video: analog_out; component: hd_out). */
 #define GCHD_OUT_STANDARD 0 /* source size */
 #define GCHD_OUT_640X480  1
-#define GCHD_OUT_MOBILE   2 /* 480 x 360 */
+#define GCHD_OUT_480X360   2 /* 480 x 360 */
 #define GCHD_OUT_1280X720 3 /* component, 1080i/1080p sources */
 /*
  * Bitrate settings per output mode (the picture encoded), the same for
@@ -402,14 +402,14 @@ static inline u32 gchd_hd_bitrate_max(const struct gchd *d)
 static inline u32 gchd_bitrate_top(const struct gchd *d)
 {
 	if (d->input >= 2)
-		return d->analog_out == GCHD_OUT_MOBILE ? 15000 : 11250;
+		return d->analog_out == GCHD_OUT_480X360 ? 15000 : 11250;
 	return gchd_hd_bitrate_max(d);
 }
 
 /* VBR in use: the mode set, or 480 x 360. */
 static inline bool gchd_bitrate_vbr(const struct gchd *d)
 {
-	return gchd_out_target(d) == GCHD_OUT_MOBILE ||
+	return gchd_out_target(d) == GCHD_OUT_480X360 ||
 	       d->bitrate_mode == V4L2_MPEG_VIDEO_BITRATE_MODE_VBR;
 }
 
@@ -417,14 +417,14 @@ static inline u32 gchd_bitrate_lo(const struct gchd *d, bool vbr)
 {
 	if (!vbr)
 		return 10000;
-	return gchd_out_target(d) == GCHD_OUT_MOBILE ? 4000 :
+	return gchd_out_target(d) == GCHD_OUT_480X360 ? 4000 :
 	       gchd_bitrate_top(d) * 8 / 15;
 }
 
 /* VBR up to 9.99 shown (19980 kbit/s): 10.00 is the first CBR value. */
 static inline u32 gchd_bitrate_hi(const struct gchd *d, bool vbr)
 {
-	return vbr && gchd_out_target(d) != GCHD_OUT_MOBILE ? 19980 :
+	return vbr && gchd_out_target(d) != GCHD_OUT_480X360 ? 19980 :
 	       gchd_bitrate_top(d);
 }
 
@@ -443,7 +443,7 @@ static inline u32 gchd_bitrate_eff(const struct gchd *d)
 /* 640 x 480 and 480 x 360 are encoded on transport output 2. */
 static inline bool gchd_out_ts2(u8 out)
 {
-	return out == GCHD_OUT_640X480 || out == GCHD_OUT_MOBILE;
+	return out == GCHD_OUT_640X480 || out == GCHD_OUT_480X360;
 }
 
 #endif
