@@ -37,6 +37,8 @@ fails) into the issue. How to run it: the suite's README.
 
 ## Pull requests
 
+- To work on an issue, say so in a comment on it; the maintainer assigns
+  it to you. This avoids two people working on the same change.
 - Make pull requests against the `dev` branch; `master` holds the
   releases. `AGENTS.md` and `RULES.md` on `dev` describe how the project
   is worked on.
