@@ -234,12 +234,12 @@ Written and maintained by Felipe Fuentes (<https://github.com/FF-5>). The driver
 the programs, the OBS plugin and the documentation were created with the
 assistance of AI (Claude by Anthropic) and tested on the device by me.
 
-This driver grew out of the Game Capture HD Linux driver project by Tolga
-Cakir and contributors (<https://github.com/tolga9009/elgato-gchd>), a
-userspace driver that is no longer developed. Its research into the device
-and its firmware made this driver possible; see
-[`CREDITS.md`](CREDITS.md). Its userspace program is not part of this
-driver; it remains in the original repository.
+This driver grew out of the original Game Capture HD project for Linux by
+Tolga Cakir and contributors (<https://github.com/tolga9009/elgato-gchd>),
+a Linux program that captured from the device and is no longer developed.
+Its research into the device and its firmware made this driver possible;
+see [`CREDITS.md`](CREDITS.md). That program is not part of this
+repository; it remains in the original one.
 
 ## Changes
 
