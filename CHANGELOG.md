@@ -7,6 +7,8 @@ newest first. Versions are the driver's (`PACKAGE_VERSION` in
 ## Unreleased
 
 ### Changed
+- The installer is now `setup` (was `install-driver.sh`); its options are
+  unchanged.
 - The driver's author (`modinfo`) is the maintainer's name.
 - Internal: the 480 × 360 output is named by its size in the code
   (`GCHD_OUT_480X360`), like the other outputs; no change in behavior.

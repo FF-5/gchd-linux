@@ -5,7 +5,7 @@
 # Used to prove that a cleanup/refactor (renames, macros, moved code) does not
 # change behavior (RULES.md D4). Identical output means identical code.
 #
-# Usage: tools/compare-objs.sh [--relaxed] [--alias old=new ...] [OLD_REV] [NEW_REV|WORKTREE]
+# Usage: tools/compare-objs [--relaxed] [--alias old=new ...] [OLD_REV] [NEW_REV|WORKTREE]
 #   --alias    rename symbol `old` to `new` in OLD_REV's dump (renamed functions)
 #   --relaxed  compare, per function, only the ordered list of call targets
 #              and immediate constants ($0x..). Register allocation and stack

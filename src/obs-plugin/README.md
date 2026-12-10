@@ -75,7 +75,7 @@ programs cannot capture from the device at the same time.
 ## Build and install
 
 The plugin needs OBS 28 or later. The installer of the repository
-installs it (`./install-driver.sh --obs`) for each OBS install it finds:
+installs it (`./setup --obs`) for each OBS install it finds:
 OBS from the distribution, the OBS Flatpak, or both (the OBS Snap cannot
 load plugins from outside). It shows the OBS version it builds for, stops
 when the development files belong to another OBS version than the

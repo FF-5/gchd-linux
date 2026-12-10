@@ -130,8 +130,8 @@ The documentation (`docs/`, `src/*/README.md`, `README.md`,
 3. Change one protocol detail at a time, and keep a capture from before
    and after the change.
 4. **Refactors do not change behavior.** Prove it with the tools in
-   `tools/`: `compare-objs.sh` (identical machine code and data) or, when
-   a change of idiom changes the machine code, `compare-mailbox-ops.py`
+   `tools/`: `compare-objs` (identical machine code and data) or, when
+   a change of idiom changes the machine code, `compare-mailbox-ops`
    (identical USB operations per function). Name the tool and its result
    in the commit message.
 5. Session values (`0900:0014`, `0900:001C`, `0900:01B0`) are read and

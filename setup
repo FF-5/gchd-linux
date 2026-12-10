@@ -4,18 +4,18 @@
 # Install the Elgato Game Capture HD support. The core (kernel driver) is
 # always installed; the settings programs and the OBS plugin are optional.
 #
-#   ./install-driver.sh              install (or update) the core; asks for
-#                                    each optional part
-#   ./install-driver.sh --core       the core only
-#   ./install-driver.sh --settings   the core and the settings programs
-#   ./install-driver.sh --obs        the core and the OBS plugin
-#   ./install-driver.sh --all        the core and both optional parts
-#                                    (--settings --obs is the same)
-#   ./install-driver.sh --uninstall  remove everything, the extracted
-#                                    firmware included (with --settings or
-#                                    --obs: only that optional part)
-#   ./install-driver.sh --yes        do not ask (installs everything and the
-#                                    packages it needs)
+#   ./setup              install (or update) the core; asks for each
+#                        optional part
+#   ./setup --core       the core only
+#   ./setup --settings   the core and the settings programs
+#   ./setup --obs        the core and the OBS plugin
+#   ./setup --all        the core and both optional parts (--settings
+#                        --obs is the same)
+#   ./setup --uninstall  remove everything, the extracted firmware
+#                        included (with --settings or --obs: only that
+#                        optional part)
+#   ./setup --yes        do not ask (installs everything and the packages
+#                        it needs)
 #
 # Core: 1. firmware present? If not, extract it with firmware/ (stop when
 # that fails). 2. build the module in build/. 3. install it (DKMS when
@@ -461,7 +461,7 @@ install_obs() {
 	echo "${B}OBS installs found:${N}"
 	obs_summary
 	if [ -z "$OBS_HOST" ] && [ "$OBS_FP" = 0 ]; then
-		echo "No OBS to install the plugin for: skipped. Install OBS (from the distribution or as the Flatpak com.obsproject.Studio), then run: ./install-driver.sh --obs"
+		echo "No OBS to install the plugin for: skipped. Install OBS (from the distribution or as the Flatpak com.obsproject.Studio), then run: ./setup --obs"
 		return 0
 	fi
 	if [ "$OBS_FP" = 1 ]; then install_obs_flatpak; fi
@@ -479,7 +479,7 @@ choose_parts() {
 		obs_summary
 		ask_yes "Install the OBS plugin (source 'Elgato Game Capture HD') for them?" && WITH_OBS=1
 	else
-		echo "OBS plugin: no OBS found (install OBS first, then run ./install-driver.sh --obs)."
+		echo "OBS plugin: no OBS found (install OBS first, then run ./setup --obs)."
 		obs_summary | grep Snap || true
 	fi
 	return 0
