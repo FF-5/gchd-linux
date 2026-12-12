@@ -179,7 +179,9 @@ A task or pull request is merged into `dev` only when:
    scripts pass `shellcheck`.
 2. The acceptance criteria are met on the device, or the task is marked
    "build-only" or "docs-only". Hardware results come from people with the
-   device (section H).
+   device (section H) and are shown by logs: the suite's summary and log
+   (or the commands and their output) and the kernel log with `debug` on.
+   A result without a log does not count.
 3. A change to the streamed data has a TS sample that decodes with
    `ffmpeg -v error -i sample.ts -f null -` without errors, and `ffprobe`
    reports the expected size, frame rate and field order.
