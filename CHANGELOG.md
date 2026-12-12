@@ -16,6 +16,9 @@ newest first. Versions are the driver's (`PACKAGE_VERSION` in
   was: a Linux program, not a driver.
 - The documentation lists the tested HDMI modes and the HDMI and
   component modes that are not tested (720p30, 720p25, 24 Hz sources).
+- Contributing: pull requests that change the driver, the programs or
+  the installer come with test logs from the device; templates for
+  problem reports and pull requests.
 
 ## 1.0.0 — 2026-12-09
 

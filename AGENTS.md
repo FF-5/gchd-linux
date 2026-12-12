@@ -58,8 +58,10 @@ Agents cannot run the device. Testing is done by the maintainer or by
 contributors, with the suite on the `tests` branch or with steps written
 for one issue (RULES H). Write those steps exactly: every command, the
 expected result, one physical action per prompt. Results come back in
-the maintainer comments of `TASK.md` or in the issue. Read all of it,
-including kernel log lines.
+the maintainer comments of `TASK.md`, in the issue or in the pull
+request. Accept a hardware result only with its logs (RULES F2) and ask
+for them when they are missing. Read all of it, including kernel log
+lines.
 
 ## Never
 
