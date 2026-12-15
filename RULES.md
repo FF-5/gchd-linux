@@ -55,8 +55,9 @@ before starting and check them again before every commit.
    `master`, the pull request has no conflicts, also when `dev` changed
    development files that `master` does not have. Before the branch, the
    version is set on `dev` (`dkms.conf`, `CHANGELOG.md`). After the
-   merge, the maintainer creates the GitHub release with the tag
-   `v<version>`. The build workflow checks the
+   merge, the release workflow (`.github/workflows/release.yml`) creates
+   the tag `v<version>` and the GitHub release, with the version's
+   section of `CHANGELOG.md` as the notes. The build workflow checks the
    same on `master` and on pull requests to it. `master` holds the product
    (driver, OBS plugin, settings programs, installer, udev rules,
    firmware script, `docs/`, READMEs, changelog, credits, licenses),
