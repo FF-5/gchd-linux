@@ -46,7 +46,7 @@ before starting and check them again before every commit.
    git checkout -B release/<version> origin/master
    git merge --no-ff --no-commit origin/dev
    git rm -rq --cached AGENTS.md RULES.md TASK.md tools && rm -rf AGENTS.md RULES.md TASK.md tools
-   git commit -m "elgato_gchd <version>"
+   git commit -m "gchd-linux <version>"
    git ls-tree -r --name-only HEAD | grep -E '^(AGENTS|RULES|TASK)\.md$|^tools/' && echo "ERROR: development file in the release"
    git push -u origin release/<version>
    ```
