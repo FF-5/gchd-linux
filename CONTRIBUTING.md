@@ -37,11 +37,25 @@ fails) into the issue. How to run it: the suite's README.
 
 ## Pull requests
 
+- To work on an issue, say so in a comment on it; the maintainer assigns
+  it to you. This avoids two people working on the same change.
 - Make pull requests against the `dev` branch; `master` holds the
   releases. `AGENTS.md` and `RULES.md` on `dev` describe how the project
   is worked on.
 - One change per pull request, with a description of what it changes
   and why, and how it was tested (on the device, or "build only").
+- A change to the driver, the programs or the installer comes with the
+  logs of its test on the device, so that the result can be checked:
+  - the summary and the log of the test suite (the parts the change
+    affects; see "Testing" above), or the commands you ran and their
+    output;
+  - the kernel log with the `debug` parameter on (see "Reporting a
+    problem");
+  - for a change to the stream, the `ffprobe` output of a recorded
+    sample.
+
+  A pull request without logs counts as "build only": it is merged only
+  after someone with the device has tested it.
 - The driver must build without warnings:
 
   ```sh

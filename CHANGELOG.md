@@ -4,6 +4,22 @@ Changes of the `elgato_gchd` driver, its settings programs and OBS plugin,
 newest first. Versions are the driver's (`PACKAGE_VERSION` in
 `src/driver/dkms.conf`).
 
+## 1.0.1 — 2026-12-15
+
+### Changed
+- The installer is now `setup` (was `install-driver.sh`); its options are
+  unchanged.
+- The driver's author (`modinfo`) is the maintainer's name.
+- Internal: the 480 × 360 output is named by its size in the code
+  (`GCHD_OUT_480X360`), like the other outputs; no change in behavior.
+- `CREDITS.md` and the README describe the original project as what it
+  was: a Linux program, not a driver.
+- The documentation lists the tested HDMI modes and the HDMI and
+  component modes that are not tested (720p30, 720p25, 24 Hz sources).
+- Contributing: pull requests that change the driver, the programs or
+  the installer come with test logs from the device; templates for
+  problem reports and pull requests.
+
 ## 1.0.0 — 2026-12-09
 
 First release. The driver supports the Elgato Game Capture HD

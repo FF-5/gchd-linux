@@ -134,19 +134,19 @@ bitrate_shown() {
 }
 
 menu_bitrate() {
-	local top lo hi v mobile=0 args
+	local top lo hi v small=0 args
 	top=$(v4l2-ctl -d "$DEV" -l 2>/dev/null | sed -n 's/^ *video_bitrate .*default=\([0-9]*\).*/\1/p')
-	[ "$(size_get)" = 480x360 ] && mobile=1
-	if [ "$mobile" = 1 ]; then
+	[ "$(size_get)" = 480x360 ] && small=1
+	if [ "$small" = 1 ]; then
 		lo=2.00 hi=7.50
 	else
 		lo=$(awk -v t="${top:-11250000}" 'BEGIN { printf "%.2f", t * 8 / 15 / 2e6 }')
 		hi=$(awk -v t="${top:-11250000}" 'BEGIN { printf "%.2f", t / 1e6 }')
 	fi
 	v=$(whiptail --title "$TITLE" --inputbox \
-		"Bitrate in Mbit/s, $lo to $hi ($( [ "$mobile" = 1 ] && echo "VBR only, the average" || echo "below 10.00 VBR, the average; from 10.00 CBR"))" 10 70 \
+		"Bitrate in Mbit/s, $lo to $hi ($( [ "$small" = 1 ] && echo "VBR only, the average" || echo "below 10.00 VBR, the average; from 10.00 CBR"))" 10 70 \
 		"$(bitrate_shown | cut -d' ' -f1)" 3>&1 1>&2 2>&3) || return
-	args=$(awk -v v="$v" -v lo="$lo" -v hi="$hi" -v m="$mobile" 'BEGIN {
+	args=$(awk -v v="$v" -v lo="$lo" -v hi="$hi" -v m="$small" 'BEGIN {
 		if (v !~ /^[0-9]+([.][0-9]*)?$/ || v + 0 < lo - 0.0001 || v + 0 > hi + 0.0001) exit 1
 		c = int(v * 100 + 0.5)
 		if (m == 1 || c < 1000) printf "video_bitrate_mode=0,video_bitrate=%d", c * 20000

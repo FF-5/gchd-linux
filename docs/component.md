@@ -58,6 +58,7 @@ timing value not in the table is reported as no signal.
 | 480i, 480p, 576i, 576p, 720p60, 1080i60, 1080p60 (encoded at 30 frames/s) | Tested |
 | 1080p30 | Should work, not tested: same line structure as 1080p60, so the same timing value is expected; the driver then configures what it uses for 1080p60, which is encoded at 30 frames/s anyway |
 | 720p50, 1080i50, 1080p50, 1080p25 | Unclear: their timing values are not known. A value outside the table: no signal. The value of the 60 Hz mode with the same lines: the mode is configured with the 60 Hz frame rate (`v_format`, GOP and timing of 60 Hz), whose result is not known. The component tables (§4) depend only on the lines, not the frame rate; the 50 Hz encoder values are those of HDMI, where 720p50, 1080p50 and 1080p25 are tested |
+| 720p30, 720p25, 720p24, 1080p24 | Unclear, as the 50 Hz modes above: their timing values are not known, and the driver has no 30, 25 or 24 Hz configuration for 720p, nor a 24 Hz one for 1080p |
 
 ## 3. Capture start
 

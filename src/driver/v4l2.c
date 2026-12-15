@@ -80,7 +80,7 @@ static u8 gchd_analog_out_for(u32 width, u32 height)
  if (width == 640 && height == 480)
   return GCHD_OUT_640X480;
  if (width == 480 && height == 360)
-  return GCHD_OUT_MOBILE;
+  return GCHD_OUT_480X360;
  return GCHD_OUT_STANDARD;
 }
 
@@ -90,7 +90,7 @@ static void gchd_hd_out_size(const struct gchd *d, u8 out, u32 *width,
 {
  if (out == GCHD_OUT_640X480) {
   *width = 640; *height = 480;
- } else if (out == GCHD_OUT_MOBILE) {
+ } else if (out == GCHD_OUT_480X360) {
   *width = 480; *height = 360;
  } else if (out == GCHD_OUT_1280X720) {
   *width = 1280; *height = 720;
@@ -166,7 +166,7 @@ static void gchd_analog_out_size(const struct gchd *d, u8 out,
  if (out == GCHD_OUT_640X480) {
   *width = 640;
   *height = 480;
- } else if (out == GCHD_OUT_MOBILE) {
+ } else if (out == GCHD_OUT_480X360) {
   *width = 480;
   *height = 360;
  } else {
@@ -807,7 +807,7 @@ static int gchd_enum_framesizes(struct file *f, void *p,
 
  if (d->input >= 2) {
   /* Source size, 640x480, 480x360 (GCHD_OUT_* order). */
-  if (s->index > GCHD_OUT_MOBILE)
+  if (s->index > GCHD_OUT_480X360)
    return -EINVAL;
   s->type = V4L2_FRMSIZE_TYPE_DISCRETE;
   gchd_analog_out_size(d, s->index, &s->discrete.width,
@@ -818,7 +818,7 @@ static int gchd_enum_framesizes(struct file *f, void *p,
  if (gchd_hd(d)) {
   /* Source size, then the scaled sizes the source allows. */
   static const u8 order[] = { GCHD_OUT_STANDARD, GCHD_OUT_1280X720,
-                              GCHD_OUT_640X480, GCHD_OUT_MOBILE };
+                              GCHD_OUT_640X480, GCHD_OUT_480X360 };
 
   u32 sw, sh;
 

@@ -232,7 +232,7 @@ class Window(Gtk.Window):
         self.rate.set_digits(2)
         self.rate.set_value_pos(Gtk.PositionType.RIGHT)
         self.rate.connect("format-value", lambda _s, v: "%.2f Mbit/s %s" % (
-            v, "VBR" if self.mobile() or v < SWITCH - 0.005 else "CBR"))
+            v, "VBR" if self.small_size() or v < SWITCH - 0.005 else "CBR"))
         self.rate.connect("value-changed", self.on_rate)
         self.rate.connect("button-press-event", self.on_press)
         self.rate.connect("button-release-event", self.on_release)
@@ -308,7 +308,7 @@ class Window(Gtk.Window):
             self.load(quiet=True)
         return True
 
-    def mobile(self):
+    def small_size(self):
         """480x360 is chosen (VBR only)."""
         i = self.output.get_active()
         if self.out_sizes is None:
@@ -317,7 +317,7 @@ class Window(Gtk.Window):
 
     def rate_range(self):
         """Slider range (Mbit/s shown) of the chosen output size."""
-        if self.mobile():
+        if self.small_size():
             return 2.0, 7.5  # 4000-15000 kbit/s, every source
         top = self.top or 11.25
         return round(top * 8 / 15 / 2, 2), top
@@ -368,7 +368,7 @@ class Window(Gtk.Window):
                 self.level31.set_active(bool(vals["level31"]))
             self.set_active(self.range, 1 if vals["range"] else 0)
             lo, hi = self.rate_range()
-            vbr = self.mobile() or vals["mode"] == 0
+            vbr = self.small_size() or vals["mode"] == 0
             shown = vals["bitrate"] / (2000000 if vbr else 1000000)
             adj = self.rate.get_adjustment()
             adj.set_lower(lo)
@@ -633,7 +633,7 @@ class Window(Gtk.Window):
         bitrate twice it), from SWITCH CBR; 480x360 VBR only."""
         lo, hi = self.rate_range()
         value = min(max(self.rate.get_value(), lo), hi)
-        vbr = self.mobile() or value < SWITCH - 0.005
+        vbr = self.small_size() or value < SWITCH - 0.005
         # Hundredths of Mbit/s, rounded half up (11.25 -> 11250 kbit/s).
         kb = int(value * 100 + 0.5) * (20 if vbr else 10)
         self.apply("Bitrate", "-c", "video_bitrate_mode=%d,video_bitrate=%d"
