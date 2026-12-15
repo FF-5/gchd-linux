@@ -1,0 +1,51 @@
+name: Release
+
+# On master: when the version in src/driver/dkms.conf has no tag yet,
+# create the tag v<version> and the GitHub release, with that version's
+# section of CHANGELOG.md as the notes (RULES.md B2).
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Version
+        id: version
+        run: |
+          version=$(sed -n 's/^PACKAGE_VERSION="\(.*\)"/\1/p' src/driver/dkms.conf)
+          [ -n "$version" ] || { echo "no PACKAGE_VERSION in dkms.conf"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "v$version exists: nothing to release"
+            echo "new=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Release notes from CHANGELOG.md
+        if: steps.version.outputs.new == '1'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; found = (index($0, "## " v " ") == 1 || $0 == "## " v); next }
+            found { print }
+          ' CHANGELOG.md | sed -e '/./,$!d' > notes.md
+          [ -s notes.md ] || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
+          printf '\nThe firmware is not included: `setup` extracts it from Elgato'"'"'s "Game Capture" software for Windows, which you download from Elgato.\n' >> notes.md
+          cat notes.md
+      - name: Create the release
+        if: steps.version.outputs.new == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" --target "$GITHUB_SHA" \
+            --title "elgato_gchd $VERSION" --notes-file notes.md
