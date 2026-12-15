@@ -44,21 +44,24 @@ before starting and check them again before every commit.
 
    ```sh
    git checkout -B release/<version> origin/master
-   git merge --no-ff --no-commit origin/dev
-   git rm -rq --cached AGENTS.md RULES.md TASK.md tools && rm -rf AGENTS.md RULES.md TASK.md tools
+   git merge --no-ff --no-commit origin/dev   # conflicts on development files are expected
+   git rm -rqf --ignore-unmatch AGENTS.md RULES.md TASK.md tools && rm -rf AGENTS.md RULES.md TASK.md tools
+   git status --short                         # no other conflicts may be left
    git commit -m "gchd-linux <version>"
    git ls-tree -r --name-only HEAD | grep -E '^(AGENTS|RULES|TASK)\.md$|^tools/' && echo "ERROR: development file in the release"
    git push -u origin release/<version>
    ```
 
-   The `grep` must print nothing. Because the branch starts from
-   `master`, the pull request has no conflicts, also when `dev` changed
-   development files that `master` does not have. Before the branch, the
+   The `grep` must print nothing. When `dev` changed a development
+   file, the merge reports a modify/delete conflict for it; the `git rm`
+   line resolves it. Any other conflict is a real one and is resolved by
+   hand. Because the branch starts from `master`, the pull request itself
+   has no conflicts. Before the branch, the
    version is set on `dev` (`dkms.conf`, `CHANGELOG.md`). After the
    merge, the release workflow (`.github/workflows/release.yml`) creates
    the tag `v<version>` and the GitHub release, with the version's
-   section of `CHANGELOG.md` as the notes. The build workflow checks the
-   same on `master` and on pull requests to it. `master` holds the product
+   section of `CHANGELOG.md` as the notes. The build workflow checks
+   `master` and pull requests to it for development files. `master` holds the product
    (driver, OBS plugin, settings programs, installer, udev rules,
    firmware script, `docs/`, READMEs, changelog, credits, licenses),
    `CONTRIBUTING.md` and `.github/` (GitHub reads them from the default
