@@ -222,6 +222,15 @@ can test them is welcome. How to get and run the suite: its README
 How to report a problem and how to contribute:
 [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+## Support the project
+
+Support for more models (the original Game Capture HD revisions and the
+Game Capture HD60) needs the devices. Sponsorships through GitHub
+Sponsors go towards them and towards test equipment:
+<https://github.com/sponsors/FF-5>. Test reports for the modes and
+systems labeled `needs testing`, and spare devices on loan, help as
+much.
+
 ## Documentation
 
 - [`src/driver/README.md`](src/driver/README.md): build, module parameters, remembered
