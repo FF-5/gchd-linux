@@ -48,4 +48,4 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           gh release create "v$VERSION" --target "$GITHUB_SHA" \
-            --title "elgato_gchd $VERSION" --notes-file notes.md
+            --title "gchd-linux $VERSION" --notes-file notes.md
