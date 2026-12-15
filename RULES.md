@@ -37,17 +37,26 @@ before starting and check them again before every commit.
    | `tests` | The hardware test suite (separate history). | never |
 
 2. **Development files never reach `master`:** `AGENTS.md`, `RULES.md`,
-   `TASK.md` and `tools/`. A release merge removes them:
+   `TASK.md` and `tools/`. A release is prepared on a branch
+   `release/<version>` made from `master`, which merges `dev` without
+   them, and goes to `master` through a pull request that the maintainer
+   merges:
 
    ```sh
-   git checkout master
-   git merge --no-ff --no-commit dev
+   git checkout -B release/<version> origin/master
+   git merge --no-ff --no-commit origin/dev
    git rm -rq --cached AGENTS.md RULES.md TASK.md tools && rm -rf AGENTS.md RULES.md TASK.md tools
-   git commit
-   git ls-tree -r --name-only master | grep -E '^(AGENTS|RULES|TASK)\.md$|^tools/' && echo "ERROR: development file on master"
+   git commit -m "elgato_gchd <version>"
+   git ls-tree -r --name-only HEAD | grep -E '^(AGENTS|RULES|TASK)\.md$|^tools/' && echo "ERROR: development file in the release"
+   git push -u origin release/<version>
    ```
 
-   The last command must print nothing. The build workflow checks the
+   The `grep` must print nothing. Because the branch starts from
+   `master`, the pull request has no conflicts, also when `dev` changed
+   development files that `master` does not have. Before the branch, the
+   version is set on `dev` (`dkms.conf`, `CHANGELOG.md`). After the
+   merge, the maintainer creates the GitHub release with the tag
+   `v<version>`. The build workflow checks the
    same on `master` and on pull requests to it. `master` holds the product
    (driver, OBS plugin, settings programs, installer, udev rules,
    firmware script, `docs/`, READMEs, changelog, credits, licenses),
