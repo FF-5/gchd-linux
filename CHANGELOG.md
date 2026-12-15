@@ -4,7 +4,7 @@ Changes of the `elgato_gchd` driver, its settings programs and OBS plugin,
 newest first. Versions are the driver's (`PACKAGE_VERSION` in
 `src/driver/dkms.conf`).
 
-## Unreleased
+## 1.0.2 — 2026-12-15
 
 ### Changed
 - README: "Support the project" section; GitHub Sponsors button
