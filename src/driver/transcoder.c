@@ -242,7 +242,7 @@ struct gchd_enc_cfg {
  u16 width, height, bitrate, audio, gop, anchor, color;
  u32 max_bitrate, ave_bitrate, min_bitrate, system_rate;
  u8 profile, level, vformat;
- u8 out;   /* GCHD_OUT_STANDARD, GCHD_OUT_640X480 or GCHD_OUT_MOBILE */
+ u8 out;   /* GCHD_OUT_STANDARD, GCHD_OUT_640X480 or GCHD_OUT_480X360 */
  bool vbr; /* v_rate_mode 1, v_max_cpb_delay 10 */
  bool vinpelclk;
  /* Stream timing (time_scale / num_units_in_tick; 0: none) of the main
@@ -397,10 +397,10 @@ static int gchd_transcoder_program(struct gchd *d, bool start)
 {
  u8 out = d->out_active;
  u16 width = out == GCHD_OUT_640X480 ? 640 :
-             out == GCHD_OUT_MOBILE ? 480 :
+             out == GCHD_OUT_480X360 ? 480 :
              out == GCHD_OUT_1280X720 ? 1280 : d->input_width;
  u16 height = out == GCHD_OUT_640X480 ? 480 :
-              out == GCHD_OUT_MOBILE ? 360 :
+              out == GCHD_OUT_480X360 ? 360 :
               out == GCHD_OUT_1280X720 ? 720 : d->input_height;
  u16 src_height = d->input_height;
  u16 fps = d->input_fps_num ? d->input_fps_num : 60;
@@ -424,7 +424,7 @@ static int gchd_transcoder_program(struct gchd *d, bool start)
  /*
   * Composite and S-video: bitrate values as the capture application sets
   * them (composite.md §10): default 11250 kbit/s CBR (15000 VBR for the
-  * mobile size), maximum 90 %, average 50 %, minimum 0 up to 4000, 10 %
+  * 480 x 360 size), maximum 90 %, average 50 %, minimum 0 up to 4000, 10 %
   * below 10000, 25 % above; system_rate floor(1.0728 * B + 462.1) at
   * 50 Hz, + 470.6 at 60 Hz.
   */
@@ -489,7 +489,7 @@ static int gchd_transcoder_program(struct gchd *d, bool start)
    comp_half = !d->input_interlaced && (hdmi ? fps >= 50 : fps != 50);
    gop = comp_sd ? (hz50 ? (slow ? 12 : 6) : (slow ? 14 : 8)) : hz50 ? 6 : 8;
    comp_level = out == GCHD_OUT_640X480 ? (slow ? 31 : 30) :
-                out == GCHD_OUT_MOBILE ? 22 : 31;
+                out == GCHD_OUT_480X360 ? 22 : 31;
   }
   /*
    * Bitrate mode and bitrate as for composite: the mode set (480 x 360
@@ -520,7 +520,7 @@ static int gchd_transcoder_program(struct gchd *d, bool start)
   level = comp_level;
  } else if (out == GCHD_OUT_640X480) {
   level = 30;
- } else if (out == GCHD_OUT_MOBILE) {
+ } else if (out == GCHD_OUT_480X360) {
   level = 22;
  } else if (d->input >= 2) {
   level = 31;

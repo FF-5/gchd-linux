@@ -3,7 +3,7 @@
 #include "gchd_core.h"
 
 MODULE_DESCRIPTION("Elgato Game Capture HD V4L2 driver");
-MODULE_AUTHOR("FF-5 / elgato-gchd contributors");
+MODULE_AUTHOR("Felipe Fuentes");
 MODULE_LICENSE("GPL");
 MODULE_VERSION(GCHD_VERSION);
 
